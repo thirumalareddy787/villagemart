@@ -1,137 +1,43 @@
-const API_BASE_URL = "https://villagemart-47ah.onrender.com";
+const API_BASE_URL = "https://villagemart-3.onrender.com";
+
 // ==========================================
-// 1. FIREBASE SETUP & AUTHENTICATION
+// BACKEND API INTEGRATION
 // ==========================================
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { 
-  getAuth, 
-  RecaptchaVerifier, 
-  signInWithPhoneNumber,
-  GoogleAuthProvider,
-  signInWithPopup
-} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 
-const firebaseConfig = {
-  apiKey: "AIzaSyDV3cJllaEtb7TzAQt6l3cS7nJTSCV0KkE",
-  authDomain: "villagemart-3cfe7.firebaseapp.com",
-  projectId: "villagemart-3cfe7",
-  storageBucket: "villagemart-3cfe7.firebasestorage.app",
-  messagingSenderId: "370983618548",
-  appId: "1:370983618548:web:c769ba85b9f7d318209ba1",
-  measurementId: "G-6SN5H11M38"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-let confirmationResult;
-
-window.loginWithGoogle = async function() {
-  const provider = new GoogleAuthProvider();
+// Function to fetch products from MySQL via Render API
+async function loadProducts() {
   try {
-    const result = await signInWithPopup(auth, provider);
-    const user = result.user;
+    const response = await fetch(`${API_BASE_URL}/api/products`);
+    const products = await response.json();
 
-    // Save details to localStorage
-    localStorage.setItem('userPhone', user.phoneNumber || user.email);
-    localStorage.setItem('userName', user.displayName || 'Google User');
-
-    window.closeModal();
-    alert(`Welcome ${user.displayName || 'User'}! Logged in with Google.`);
-  } catch (error) {
-    console.error("Google Sign-In Error:", error);
-    alert('Google Sign-In failed: ' + error.message);
-  }
-};
-
-// DOM Content Loaded Handler
-window.addEventListener('DOMContentLoaded', () => {
-  // Initialize Recaptcha
-  window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-    'size': 'invisible'
-  });
-
-  // Check login status
-  if (localStorage.getItem('userPhone')) {
-    window.closeModal();
-  } else {
-    window.openModal();
-  }
-
-  window.renderCategories();
-  window.loadLocation();
-  // Render initial UI
-  window.renderProducts();
-  window.updateCart();
-});
-
-// Close Modal
-window.closeModal = function() {
-  const modal = document.getElementById('loginModal');
-  if (modal) modal.classList.add('hidden');
-};
-
-// Open Modal
-window.openModal = function() {
-  const modal = document.getElementById('loginModal');
-  if (modal) modal.classList.remove('hidden');
-};
-
-// Send OTP
-window.sendOTP = async function() {
-  const nameInput = document.getElementById('userName');
-  const phoneInput = document.getElementById('userPhone');
-
-  const name = nameInput ? nameInput.value.trim() : '';
-  const phone = phoneInput ? phoneInput.value.trim() : '';
-
-  if (!name || phone.length !== 10) {
-    alert('Please enter a valid Name and 10-digit Phone Number');
-    return;
-  }
-
-  const phoneNumber = "+91" + phone;
-
-  try {
-    confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, window.recaptchaVerifier);
-    alert('OTP sent to ' + phoneNumber);
-    document.getElementById('phoneStep').classList.add('hidden');
-    document.getElementById('otpStep').classList.remove('hidden');
-  } catch (error) {
-    console.error("OTP Error:", error);
-    alert('Failed to send OTP: ' + error.message);
-    if (window.recaptchaVerifier) {
-      window.recaptchaVerifier.render().then(widgetId => grecaptcha.reset(widgetId));
+    // Render products using your dashboard rendering function if defined
+    if (typeof renderDashboardProducts === 'function') {
+      renderDashboardProducts(products);
     }
+  } catch (error) {
+    console.error('Error fetching products:', error);
   }
-};
+}
 
-// Verify OTP
-window.verifyOTP = async function() {
-  const code = document.getElementById('otpInput').value.trim();
+// Function to handle shopkeeper clicking Out of Stock
+async function toggleOutOfStock(productId, currentStatus) {
+  const newStatus = !currentStatus;
 
   try {
-    const result = await confirmationResult.confirm(code);
-    const user = result.user;
+    const response = await fetch(`${API_BASE_URL}/api/products/${productId}/stock-status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ is_out_of_stock: newStatus })
+    });
 
-    localStorage.setItem('userPhone', user.phoneNumber);
-    const userNameVal = document.getElementById('userName')?.value || '';
-    localStorage.setItem('userName', userNameVal);
-
-    window.closeModal();
-    alert('Login Successful!');
+    const result = await response.json();
+    if (result.success) {
+      loadProducts(); // Refresh list to reflect updated status
+    }
   } catch (error) {
-    alert('Invalid OTP. Please try again.');
+    console.error('Failed to update status:', error);
   }
-};
-
-// Log Out User
-window.logout = function() {
-  localStorage.removeItem('userPhone');
-  localStorage.removeItem('userName');
-  alert('Logged out successfully!');
-  window.openModal();
-};
-
+}
 
 // ==========================================
 // 2. PRODUCT DATA & E-COMMERCE LOGIC
@@ -350,13 +256,12 @@ window.submitOrder = async function() {
     landmark: landmark
   };
 
-  // ✅ UPDATED CODE (pointing to live Render server):
-try {
-  const response = await fetch(`${API_BASE_URL}/api/orders`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(orderPayload)
-  });
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderPayload)
+    });
 
     const data = await response.json();
     if (data.success) {
