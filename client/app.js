@@ -234,13 +234,7 @@ window.submitOrder = async function() {
     return;
   }
 
-  const userPhone = localStorage.getItem('userPhone');
-  if (!userPhone) {
-    alert('Please login first to place an order.');
-    window.openModal();
-    return;
-  }
-
+  
   const villageSelect = document.getElementById('villageSelect');
   const landmarkInput = document.getElementById('landmarkInput');
 
