@@ -235,6 +235,8 @@ window.closeCartModal = function() {
 
 // Submit Order to Backend
 window.submitOrder = async function() {
+  const userPhone = document.getElementById('custPhone')?.value.trim();
+
   if (cart.length === 0) {
     alert('Your cart is empty!');
     return;
