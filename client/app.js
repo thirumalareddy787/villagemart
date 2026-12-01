@@ -1,5 +1,11 @@
 const API_BASE_URL = "https://villagemart-3.onrender.com";
-
+window.addEventListener('DOMContentLoaded', () => {
+  window.renderCategories();
+  window.loadLocation();
+  window.renderProducts();
+  window.updateCart();
+  loadProducts();
+});
 // ==========================================
 // BACKEND API INTEGRATION
 // ==========================================
